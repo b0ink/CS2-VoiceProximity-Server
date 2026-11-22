@@ -660,15 +660,12 @@ async function handleConnection(socket: Socket<ClientToServerEvents, ServerToCli
           console.log('Disconnecting player');
         }
         room.joinedPlayers = room.joinedPlayers.filter((player) => player.socketId !== socket.id);
-        socket.to(data.roomCode).emit('user-left', socket.id, {
-          steamId: validSteamId,
-          isMuted: false,
-        });
-        socket.leave(data.roomCode);
         socket.emit('exception', {
           code: SocketApiErrorType.PlayerDisconnected,
           message: 'You have been disconnected because you are no longer on the server.',
         });
+        // The disconnect handler below sends 'user-left' and leaves the room. Sending it here
+        // as well made everyone else hear the leave sound twice.
         socket.disconnect();
         clearInterval(disconnectedPlayerCheck);
       }
