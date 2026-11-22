@@ -165,15 +165,28 @@ function makeServer(options = {}) {
 function token(steamId, expiresIn = '1h') {
   return jwt.sign({ steamId }, config.JWT_SECRET_KEY, { audience: config.DOMAIN, expiresIn });
 }
+// The plugin and client versions the server currently requires, read from its source so that
+// raising a minimum version doesn't make every test fail.
+function minimumVersion(name) {
+  const source = fs.readFileSync(path.join(serverRoot, 'src', 'index.ts'), 'utf8');
+  const match = source.match(new RegExp(`const ${name} = '([^']+)'`));
+  if (!match) {
+    throw new Error(`Could not find ${name} in src/index.ts`);
+  }
+  return match[1];
+}
+const pluginVersion = minimumVersion('MINIMUM_PLUGIN_VERSION');
+const clientVersion = minimumVersion('MINIMUM_CLIENT_VERSION');
+
 function plugin(id, key, ip = '192.0.2.10', port = '27015') {
   return new Socket(
     id,
-    { 'api-key': key, 'server-address': ip, 'server-port': port, 'plugin-version': '3.1.0' },
+    { 'api-key': key, 'server-address': ip, 'server-port': port, 'plugin-version': pluginVersion },
     { 'x-forwarded-for': ip },
   );
 }
 function client(id, steamId) {
-  const socket = new Socket(id, {}, { 'user-agent': 'CS2VoiceProximity/1.1.0-alpha.2' });
+  const socket = new Socket(id, {}, { 'user-agent': `CS2VoiceProximity/${clientVersion}` });
   socket.handshake.auth.token = token(steamId);
   return socket;
 }

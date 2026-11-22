@@ -189,9 +189,10 @@ test('malformed plugin input is contained, including invalid MessagePack and all
       Buffer.from(encode([[{}, 'name', false, 1, 2, 3, 1, 2, 3, 2, true, false]])),
     ],
     ['player-positions', Buffer.alloc(256 * 1024 + 1)],
-    ['door-rotation', null, 1],
-    ['door-rotation', '1 2 Infinity', 1],
-    ['door-rotation', '1 2 3', null],
+    // Doors are disabled for now (the door-rotation relay is commented out in src/index.ts).
+    // ['door-rotation', null, 1],
+    // ['door-rotation', '1 2 Infinity', 1],
+    // ['door-rotation', '1 2 3', null],
     ['current-map', {}],
   ];
   for (const [index, [event, ...args]] of cases.entries()) {
@@ -208,7 +209,8 @@ test('malformed plugin input is contained, including invalid MessagePack and all
   }
 });
 
-test('valid plugin config, doors and nullable admin metadata keep working', async () => {
+// Doors are disabled for now, so this no longer covers door-rotation.
+test('valid plugin config and nullable admin metadata keep working', async () => {
   const state = makeServer();
   const { publisher, socket } = await joinedClient(state);
   await publisher.invoke(
@@ -216,7 +218,7 @@ test('valid plugin config, doors and nullable admin metadata keep working', asyn
     'proximity-chat',
     Buffer.from(encode({ VolumeMaxDistance: 3000, AllowDeadTeamVoice: false })),
   );
-  await publisher.invoke('door-rotation', 'proximity-chat', '1 2 3', 90);
+  // await publisher.invoke('door-rotation', 'proximity-chat', '1 2 3', 90);
   await publisher.invoke('current-map', 'proximity-chat', 'de_mirage');
   await socket.invoke('microphone-state', { isMuted: true });
   await socket.invoke('signal', { to: socket.id, data: { type: 'offer', sdp: 'review-offer' } });
@@ -228,7 +230,7 @@ test('valid plugin config, doors and nullable admin metadata keep working', asyn
   assert.equal(publisher.connected, true);
   assert.equal(socket.connected, true);
   assert.ok(state.sent.some((event) => event.event === 'server-config'));
-  assert.ok(state.sent.some((event) => event.event === 'door-rotation'));
+  // assert.ok(state.sent.some((event) => event.event === 'door-rotation'));
   assert.ok(state.sent.some((event) => event.event === 'current-map'));
   assert.ok(state.sent.some((event) => event.event === 'signal' && event.target === socket.id));
   assert.ok(

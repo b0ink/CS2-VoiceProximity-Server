@@ -65,8 +65,8 @@ app.use('/admin', adminApiKeys);
 const server = http.createServer(app);
 
 // TODO: pull the latest version from the latest github release
-const MINIMUM_CLIENT_VERSION = '1.2.0-alpha.0';
-const MINIMUM_PLUGIN_VERSION = '3.2.0';
+const MINIMUM_CLIENT_VERSION = '1.3.0-alpha.0';
+const MINIMUM_PLUGIN_VERSION = '3.2.1';
 
 const rateLimiter = new RateLimiterMemory({
   points: RATELIMIT_PUBLIC_POINTS,
