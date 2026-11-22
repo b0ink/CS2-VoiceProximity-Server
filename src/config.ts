@@ -5,7 +5,7 @@ import yaml from 'yaml';
 import { TurnConfig } from './types';
 
 // __dirname is the /dist directory, but we want to look in the project root directory instead
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env'), quiet: true });
 
 if (!process.env.JWT_SECRET_KEY) {
   throw Error('Invalid or no JWT_SECRET_KEY provided in environment variables.');

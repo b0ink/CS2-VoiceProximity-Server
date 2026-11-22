@@ -4,10 +4,12 @@ import { ClientToServerEvents, ServerToClientEvents } from '../shared-types';
 
 export function createSocketListener(socket: Socket<ClientToServerEvents, ServerToClientEvents>) {
   // Preserve Socket.IO's event-specific argument types across the common error boundary.
+  // `listen` keeps the typed signature; TS 5.9+ can't relate the wrapped listener back to
+  // socket.on's generic event parameter, so the inner argument is cast.
   const listen: typeof socket.on = (event, listener) =>
     socket.on(
       event,
-      guardSocketHandler(socket, listener as (...args: unknown[]) => unknown) as typeof listener,
+      guardSocketHandler(socket, listener as (...args: unknown[]) => unknown) as never,
     );
   return listen;
 }
