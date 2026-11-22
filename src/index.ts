@@ -776,6 +776,8 @@ async function handleConnection(socket: Socket<ClientToServerEvents, ServerToCli
                 OcclusionEndDist: config.occlusionEndDist,
                 OcclusionFalloffFactor: config.occlusionFalloffFactor,
                 AlwaysHearVisiblePlayers: config.alwaysHearVisiblePlayers,
+                DeadVoiceFilterFrequency: Math.round(config.deadVoiceFilterFrequency),
+                SpectatorsCanTalk: config.spectatorsCanTalk,
               }),
             ),
           );
