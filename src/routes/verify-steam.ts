@@ -5,8 +5,18 @@ import { JwtAuthPayload, SteamOpenIDParams } from '../types';
 
 const router = Router();
 
+// Current clients put a one-time login code ("state") in return_to and only accept the
+// cs2-proximity-chat:// link back if it carries the same code. That stops a website from logging
+// someone's app into another account. Older clients send no state, which is still accepted.
+const LOGIN_STATE_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
+
 router.get('/verify-steam', async (req: Request, res: Response) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
+
+  const state = url.searchParams.get('state');
+  if (state !== null && !LOGIN_STATE_PATTERN.test(state)) {
+    return res.render('auth-failed');
+  }
 
   const params: SteamOpenIDParams = {
     ns: url.searchParams.get('openid.ns') || undefined,
@@ -22,7 +32,7 @@ router.get('/verify-steam', async (req: Request, res: Response) => {
   };
 
   const steamId64 = params.identity?.split('.com/openid/id/')[1];
-  const isPayloadValid = await validateSteamAuth(params);
+  const isPayloadValid = await validateSteamAuth(params, state);
 
   if (!isPayloadValid || !steamId64) {
     return res.render('auth-failed');
@@ -45,7 +55,7 @@ router.get('/verify-steam', async (req: Request, res: Response) => {
         sameSite: 'lax',
       })
       .render('auth-success', {
-        redirectUrl: `${process.env.REDIRECT_URL_PROTOCOL}?token=${token}`,
+        redirectUrl: `${process.env.REDIRECT_URL_PROTOCOL}?token=${token}${state ? `&state=${state}` : ''}`,
       });
   } catch (e) {
     console.error(e);
@@ -53,11 +63,15 @@ router.get('/verify-steam', async (req: Request, res: Response) => {
   }
 });
 
-async function validateSteamAuth(payload: SteamOpenIDParams): Promise<boolean> {
-  if (
-    payload.return_to !== `${DOMAIN.replace(/\/+$/, '')}/verify-steam` ||
-    !payload.signed?.split(',').includes('return_to')
-  ) {
+async function validateSteamAuth(
+  payload: SteamOpenIDParams,
+  state: string | null,
+): Promise<boolean> {
+  // return_to is signed by Steam, so requiring the state inside it to equal the one in the
+  // request means the state we echo back is the one the client started this login with.
+  const expectedReturnTo =
+    `${DOMAIN.replace(/\/+$/, '')}/verify-steam` + (state ? `?state=${state}` : '');
+  if (payload.return_to !== expectedReturnTo || !payload.signed?.split(',').includes('return_to')) {
     return false;
   }
 

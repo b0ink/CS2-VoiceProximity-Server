@@ -8,10 +8,14 @@
   </head>
   <body>
     <h1>CS2 Voice Proximity Chat</h1>
-    <div id="success">You're authenticated! You can now close this page.</div>
+    <!-- The URL goes in an attribute, not straight into the script: EJS output escaping turns "&"
+      into "&amp;", which the HTML parser decodes in attributes but not inside a script. -->
+    <div id="success" data-redirect-url="<%= redirectUrl %>">
+      You're authenticated! You can now close this page.
+    </div>
 
     <script>
-      const redirectUrl = '<%= redirectUrl %>';
+      const redirectUrl = document.getElementById('success').dataset.redirectUrl;
 
       if (redirectUrl) {
         window.location.href = redirectUrl;
