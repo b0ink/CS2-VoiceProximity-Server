@@ -65,7 +65,7 @@ app.use('/admin', adminApiKeys);
 const server = http.createServer(app);
 
 // TODO: pull the latest version from the latest github release
-const MINIMUM_CLIENT_VERSION = '1.1.4-alpha.0';
+const MINIMUM_CLIENT_VERSION = '1.2.0-alpha.0';
 const MINIMUM_PLUGIN_VERSION = '3.2.0';
 
 const rateLimiter = new RateLimiterMemory({
@@ -281,30 +281,31 @@ async function handleConnection(socket: Socket<ClientToServerEvents, ServerToCli
       io.to(serverId).emit('server-config', data);
     });
 
-    on('door-rotation', (_from: string, origin: string, rotation: number) => {
-      if (!isCurrentServer()) {
-        return;
-      }
-      if (!isNonEmptyString(origin) || !Number.isFinite(rotation)) {
-        throw new Error('Invalid door rotation');
-      }
-      const originValues = origin.split(' ');
-      if (
-        originValues.length !== 3 ||
-        originValues.some((v) => !v || !Number.isFinite(Number(v)))
-      ) {
-        throw new Error('Invalid door origin');
-      }
-      const absorigin = {
-        x: Number(originValues[0]),
-        y: Number(originValues[1]),
-        z: Number(originValues[2]),
-      };
-      io.to(serverId).emit('door-rotation', {
-        absorigin,
-        rotation,
-      });
-    });
+    // Doors are disabled for now (the plugin no longer sends door-rotation).
+    // on('door-rotation', (_from: string, origin: string, rotation: number) => {
+    //   if (!isCurrentServer()) {
+    //     return;
+    //   }
+    //   if (!isNonEmptyString(origin) || !Number.isFinite(rotation)) {
+    //     throw new Error('Invalid door rotation');
+    //   }
+    //   const originValues = origin.split(' ');
+    //   if (
+    //     originValues.length !== 3 ||
+    //     originValues.some((v) => !v || !Number.isFinite(Number(v)))
+    //   ) {
+    //     throw new Error('Invalid door origin');
+    //   }
+    //   const absorigin = {
+    //     x: Number(originValues[0]),
+    //     y: Number(originValues[1]),
+    //     z: Number(originValues[2]),
+    //   };
+    //   io.to(serverId).emit('door-rotation', {
+    //     absorigin,
+    //     rotation,
+    //   });
+    // });
 
     on('player-positions', (_from: string, data: Buffer<ArrayBufferLike>) => {
       if (!isCurrentServer()) {
@@ -598,6 +599,13 @@ async function handleConnection(socket: Socket<ClientToServerEvents, ServerToCli
       return callback({ success: false, message: 'Room does not exist' });
     }
 
+    if (Date.now() / 1000 - room.lastUpdateFromServer > 3) {
+      return callback({
+        success: false,
+        message: 'The game server is not sending fresh player data. Please try again shortly.',
+      });
+    }
+
     const joinedPlayer = room.playersOnServer.find((player) => player.SteamId === validSteamId);
     if (!joinedPlayer) {
       if (DEBUG) {
@@ -646,7 +654,8 @@ async function handleConnection(socket: Socket<ClientToServerEvents, ServerToCli
         clearInterval(disconnectedPlayerCheck);
         return;
       }
-      if (player.lastTimeOnServer > 0 && Date.now() / 1000 - player.lastTimeOnServer > 5) {
+      // A paused plugin feed is not evidence that the player left the server.
+      if (player.lastTimeOnServer > 0 && room.lastUpdateFromServer - player.lastTimeOnServer > 5) {
         if (DEBUG) {
           console.log('Disconnecting player');
         }
